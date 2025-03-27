@@ -23,20 +23,20 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-
+import java.util.concurrent.TimeoutException; 
+import java.util.Collections;
 
 // JAVA PROJECT IMPORTS
 
 
-static class MoveOrder { 
+public class MoveOrder { 
     TeamView teamview1;  
     TeamView teamview2; 
     PokemonView pokemonView1; 
     PokemonView pokemonView2; 
 
 
-    MoveOrder(TeamView teamview1, TeamView teamview2) {
+    public MoveOrder(TeamView teamview1, TeamView teamview2) {
         this.teamview1 = teamview1; 
         this.teamview2 = teamview2; 
         this.pokemonView1 = this.teamview1.getActivePokemonView(); 
@@ -52,7 +52,7 @@ static class MoveOrder {
             double speed = (double) this.pokemonView1.getCurrentStat(Stat.SPD);  
             double oppSpeed = (double) this.pokemonView2.getCurrentStat(Stat.SPD); 
 
-            if (this.pokemonView1.getNonVolatileStatus() == NonVolatileStatus.PARALYSIS) {
+            if (this.pokemonView1.getNonVolatileStatus() == NonVolatileStatus.PARALYSIS ) {
                 speed = speed * 0.75; 
             } 
             if (this.pokemonView2.getNonVolatileStatus() == NonVolatileStatus.PARALYSIS) {
@@ -138,24 +138,22 @@ static class MoveOrder {
 
 
 
-static class EndOfTurn {  
+public class EndOfTurn {  
     BattleView battleview; 
     TeamView teamview1; 
     TeamView teamview2; 
     PokemonView pokemonview1; 
     PokemonView pokemonview2; 
 
-    MoveOrder(BattleView battleview) { 
+    public EndOfTurn(BattleView battleview) { 
         this.battleview = battleview; 
         this.teamview1 = battleview.getTeam1View(); 
         this.teamview2 = battleview.getTeam2View(); 
         this.pokemonview1 = this.teamview1.getActivePokemonView(); 
         this.pokemonview2 = this.teamview2.getActivePokemonView(); 
-
     } 
 
-
-    public double result() { 
+    public double utility() { 
         NonVolatileStatus status1 = this.pokemonview1.getNonVolatileStatus(); 
         NonVolatileStatus status2 = this.pokemonview2.getNonVolatileStatus(); 
 
@@ -164,10 +162,6 @@ static class EndOfTurn {
 
         int N = new Battle(this.battleView).getTurnNumber(); 
 
-
-        List<BattleView> futureBattleview = new HashMap<>();  
-
-        // dealing with HPs 
         // team1 
         // if SEEDED 
         if (this.pokemonview1.getFlag(Flag.SEEDED)) { 
@@ -214,24 +208,7 @@ static class EndOfTurn {
             resultHP2 = resultHP2 - 0.0625 * 196.0; 
         }    
 
-
-
-
-
-
-        
-        /// count down: 
-        /// CFN. This will appear when a pokemon is confused. A pokemon will remain confused for anywhere 
-        /// between 2 to 5 turns maximum. This is cured when the confused pokemon is swapped out or the confusion duration ends. 
-        /// 
-        /// TRP. This will appear when a pokemon is trapped. Trapped pokemon cannot be swapped out until the trap ends. 
-        /// The duration of a trap are set by moves designed to trap pokemon (e.g. Fire Spin, etc.).
-           
-        /// counters for FREEZE/SLEEP 
-        /// 
-        /// SWAP 
-
-
+        return resultHP1 - resultHP2; 
     } 
 
   
@@ -241,13 +218,13 @@ static class EndOfTurn {
 
 
 
-static class MinGoSecond {  
+public class MinGoSecond {  
     PokemonView pokemonview; 
     PokemonView pokemonview1; 
     List<MoveView> moves; 
     int hp; 
 
-    MoveOrder(PokemonView pokemonview, PokemonView pokemonview1, List<MoveView>, moves) {
+    public MoveOrder(PokemonView pokemonview, PokemonView pokemonview1, List<MoveView>, moves) {
         this.pokemonview = pokemonview; 
         this.pokemonview1 = pokemonview1; 
         this.moves = moves; 
@@ -257,19 +234,18 @@ static class MinGoSecond {
 
     public double utility() { 
         List<double> rcUtilities = new HashMap<>(); 
-        for (MoveView move: this.moves) { 
+        for (MoveView move : this.moves) { 
             Resolution RC = new Resolution(move); 
-            List<BattleView> futreuBattleview = RC.getBattleViews(); 
-            for (BattleView futureView: futureBattleview) {
-                Resolution ETC = new EndOfTurn(move); 
-
-
-
-
-
+            List<Pair<Double,Battle.BattleView>> futreuBattleview = RC.getBattleViews(); 
+            double utility = 0; 
+            for (Pair<Double,Battle.BattleView> futureView: futureBattleview) {
+                EndOfTurn ETC = new EndOfTurn(futureView.getsecond); 
+                utility = utility + futureView.getfirst * ETC.utility; 
             }  
-            
+            utility = utility / futureBattleview.length; 
+            rcUtilities.add(utility); 
         } 
+        double min = Collections.min(rcUtilities); 
     } 
 
     
