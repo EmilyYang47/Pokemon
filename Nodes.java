@@ -209,27 +209,17 @@ public class EndOfTurn {
         }    
 
         return resultHP1 - resultHP2; 
-    } 
-
-  
-    
+    }    
 } 
 
 
 
 
 public class MinGoSecond {  
-    PokemonView pokemonview; 
-    PokemonView pokemonview1; 
     List<MoveView> moves; 
-    int hp; 
 
-    public MoveOrder(PokemonView pokemonview, PokemonView pokemonview1, List<MoveView>, moves) {
-        this.pokemonview = pokemonview; 
-        this.pokemonview1 = pokemonview1; 
+    public MinGoSecond(List<MoveView>, moves) {
         this.moves = moves; 
-        this.hp = pokemonview.getCurrentStat(Stat.HP);  
-
     } 
 
     public double utility() { 
@@ -246,8 +236,34 @@ public class MinGoSecond {
             rcUtilities.add(utility); 
         } 
         double min = Collections.min(rcUtilities); 
+    }     
+} 
+
+
+public class MaxGoSecond {  
+    List<MoveView> moves; 
+
+    public MaxGoSecond(List<MoveView>, moves) {
+        this.moves = moves; 
     } 
 
-    
+    public double utility() { 
+        List<double> rcUtilities = new HashMap<>(); 
+        for (MoveView move : this.moves) { 
+            Resolution RC = new Resolution(move); 
+            List<Pair<Double,Battle.BattleView>> futreuBattleview = RC.getBattleViews(); 
+            double utility = 0; 
+            for (Pair<Double,Battle.BattleView> futureView: futureBattleview) {
+                EndOfTurn ETC = new EndOfTurn(futureView.getsecond); 
+                utility = utility + futureView.getfirst * ETC.utility; 
+            }  
+            utility = utility / futureBattleview.length; 
+            rcUtilities.add(utility); 
+        } 
+        double max = Collections.max(rcUtilities); 
+    }     
 } 
+
+
+
 
