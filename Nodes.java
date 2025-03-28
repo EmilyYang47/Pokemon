@@ -128,6 +128,8 @@ public class MoveOrder {
             } 
         } 
 
+        
+
         result.add(combinations1); 
         result.add(combinations2); 
         return result; 
@@ -217,15 +219,21 @@ public class EndOfTurn {
 
 public class MinGoSecond {  
     List<MoveView> moves; 
+    BattleView battleview; 
+    TeamView team; 
+    TeamView opp; 
 
-    public MinGoSecond(List<MoveView>, moves) {
+    public MinGoSecond(List<MoveView> moves, BattleView battleview) {
         this.moves = moves; 
+        this.battleview = battleview; 
+        this.team = battleview.getTeam2View(); 
+        this.opp = battleview.getTeam1View(); 
     } 
 
     public double utility() { 
         List<double> rcUtilities = new HashMap<>(); 
         for (MoveView move : this.moves) { 
-            Resolution RC = new Resolution(move); 
+            Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
             List<Pair<Double,Battle.BattleView>> futreuBattleview = RC.getBattleViews(); 
             double utility = 0; 
             for (Pair<Double,Battle.BattleView> futureView: futureBattleview) {
@@ -242,15 +250,21 @@ public class MinGoSecond {
 
 public class MaxGoSecond {  
     List<MoveView> moves; 
+    BattleView battleview; 
+    TeamView team; 
+    TeamView opp; 
 
-    public MaxGoSecond(List<MoveView>, moves) {
+    public MaxGoSecond(List<MoveView> moves, BattleView battleview) {
         this.moves = moves; 
+        this.battleview = battleview; 
+        this.team = battleview.getTeam1View(); 
+        this.opp = battleview.getTeam2View(); 
     } 
 
     public double utility() { 
         List<double> rcUtilities = new HashMap<>(); 
         for (MoveView move : this.moves) { 
-            Resolution RC = new Resolution(move); 
+            Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
             List<Pair<Double,Battle.BattleView>> futreuBattleview = RC.getBattleViews(); 
             double utility = 0; 
             for (Pair<Double,Battle.BattleView> futureView: futureBattleview) {
@@ -267,3 +281,62 @@ public class MaxGoSecond {
 
 
 
+public class RC {     
+    private BattleView battleview; 
+    private TeamView team; 
+    private TeamView opp; 
+    private PokemonView teamPokemon;
+    private PokemonView oppPokemon;
+    private int teamIdx; 
+    private int oppIdx; 
+    private MoveView move; 
+    private NonVolatileStatus status; 
+
+    
+    // Constructor that takes two PokemonView objects
+    public RC(BattleView battleview, TeamView team, TeamView opp, MoveView move) { 
+        this.battleview = battleview; 
+        this.team = team; 
+        this.opp = opp; 
+        this.teamPokemon = team.getActivePokemonView(); 
+        this.oppPokemon = opp.getActivePokemonVIew(); 
+        this.teamIdx = team.getBattleIdx();
+        this.oppIdx = opp.getBattleIdx(); 
+        this.move = move; 
+        this.status = teamPokemon.getNonVolatileStatus(); 
+    }
+
+    private List<Pair<Double, BattleView>> adjustedProbabilities(List<Pair<Double, BattleView>> potentialEffects, Double weight) { 
+    // Adjust the probabilities of the original effects 
+        List<Pair<Double, BattleView>> adjustedEffects = new ArrayList<>(); 
+        for (Pair<Double, BattleView> effect : potentialEffects) {
+                adjustedEffects.add(new Pair<>(effect.getFirst() * weight, effect.getSecond()));
+        }
+        return adjustedEffects; 
+    } 
+    
+    public List<Pair<Double, BattleView>> getBattleViews() { 
+        List<Pair<Double, BattleView>> results = new ArrayList<>(); 
+        List<Pair<Double, BattleView>> moveResults = new ArrayList<>(); 
+        List<Pair<Double, BattleView>> unweighted = this.move.getPotentialEffects(this.battleview, this.teamIdx, this.oppIdx); 
+        if (this.teamPokemon.getFlag(Flag.CONFUSED)) { 
+            moveResults.addAll(this.adjustedProbabilities(unweighted, 0.5)); 
+            List<Pair<Double, BattleView>> unweightedConfused = this.move.getPotentialEffects(this.battleview, this.teamIdx, this.teamIdx); 
+            moveResults.addAll(this.adjustedProbabilities(unweightedConfused, 0.5)); 
+        } 
+        else {
+            moveResults.addAll(unweighted); 
+        }  
+
+        if ( this.status == NonVolatileStatus.PARALYSIS ) {
+            results.addAll(this.adjustedProbabilities(moveResults, 0.75));  
+            results.add(new Pair<>(0.25, this.battleview)); 
+        } else if ( this.status == NonVolatileStatus.FREEZE ) { 
+            results.addAll(this.adjustedProbabilities(moveResults, 0.098));  
+            results.add(new Pair<>(0.902, this.battleview)); 
+        } else { return moveResults; } 
+        
+        return results; 
+    } 
+
+} 
