@@ -30,17 +30,17 @@ import java.util.Collections;
 
 
 public class MoveOrder { 
-    TeamView teamview1;  
-    TeamView teamview2; 
+    TeamView ourTeam;  
+    TeamView oppTeam; 
     PokemonView pokemonView1; 
     PokemonView pokemonView2; 
 
 
-    public MoveOrder(TeamView teamview1, TeamView teamview2) {
-        this.teamview1 = teamview1; 
-        this.teamview2 = teamview2; 
-        this.pokemonView1 = this.teamview1.getActivePokemonView(); 
-        this.pokemonView2 = this.teamview2.getActivePokemonView(); 
+    public MoveOrder(TeamView ourTeam, TeamView oppTeam) {
+        this.ourTeam = ourTeam; 
+        this.oppTeam = oppTeam; 
+        this.pokemonView1 = this.ourTeam.getActivePokemonView(); 
+        this.pokemonView2 = this.oppTeam.getActivePokemonView(); 
     } 
 
     public double priority(MoveView move, MoveView oppMove) { 
@@ -142,25 +142,25 @@ public class MoveOrder {
 
 public class EndOfTurn {  
     BattleView battleview; 
-    TeamView teamview1; 
-    TeamView teamview2; 
-    PokemonView pokemonview1; 
-    PokemonView pokemonview2; 
+    TeamView ourTeam; 
+    TeamView oppTeam; 
+    PokemonView Maxpokemonview; 
+    PokemonView Minpokemonview; 
 
-    public EndOfTurn(BattleView battleview) { 
+    public EndOfTurn(BattleView battleview, int ourTeamIdx) { 
         this.battleview = battleview; 
-        this.teamview1 = battleview.getTeam1View(); 
-        this.teamview2 = battleview.getTeam2View(); 
-        this.pokemonview1 = this.teamview1.getActivePokemonView(); 
-        this.pokemonview2 = this.teamview2.getActivePokemonView(); 
+        this.ourTeam = battleview.getTeamView(ourTeamIdx); 
+        this.oppTeam = battleview.getTeamView(1 - ourTeamIdx); 
+        this.Maxpokemonview = this.ourTeam.getTeamView(ourTeamIdx); 
+        this.Minpokemonview = this.oppTeam.getTeamView(1 - ourTeamIdx); 
     } 
 
     public double utility() { 
-        NonVolatileStatus status1 = this.pokemonview1.getNonVolatileStatus(); 
-        NonVolatileStatus status2 = this.pokemonview2.getNonVolatileStatus(); 
+        NonVolatileStatus status1 = this.Maxpokemonview.getNonVolatileStatus(); 
+        NonVolatileStatus status2 = this.Minpokemonview.getNonVolatileStatus(); 
 
-        double resultHP1 = (double) this.pokemonview1.getCurrentStat(Stat.HP); 
-        double resultHP2 = (double) this.pokemonview2.getCurrentStat(Stat.HP); 
+        double resultHP1 = (double) this.Maxpokemonview.getCurrentStat(Stat.HP); 
+        double resultHP2 = (double) this.Minpokemonview.getCurrentStat(Stat.HP); 
 
         int N = new Battle(this.battleView).getTurnNumber(); 
 
@@ -222,28 +222,30 @@ public class MinGoSecond {
     BattleView battleview; 
     TeamView team; 
     TeamView opp; 
+    int ourTeamIdx; 
 
-    public MinGoSecond(List<MoveView> moves, BattleView battleview) {
+    public MinGoSecond(List<MoveView> moves, BattleView battleview, int ourTeamIdx) {
         this.moves = moves; 
         this.battleview = battleview; 
-        this.team = battleview.getTeam2View(); 
-        this.opp = battleview.getTeam1View(); 
+        this.team = battleview.getTeamView(1 - ourTeamIdx); 
+        this.opp = battleview.getTeamView(ourTeamIdx); 
+        this.ourTeamIdx = ourTeamIdx; 
     } 
 
     public double utility() { 
         List<double> rcUtilities = new HashMap<>(); 
         for (MoveView move : this.moves) { 
             Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
-            List<Pair<Double,Battle.BattleView>> futreuBattleview = RC.getBattleViews(); 
+            List<Pair<Double,BattleView>> futreuBattleview = RC.getBattleViews(); 
             double utility = 0; 
-            for (Pair<Double,Battle.BattleView> futureView: futureBattleview) {
-                EndOfTurn ETC = new EndOfTurn(futureView.getsecond); 
-                utility = utility + futureView.getfirst * ETC.utility; 
+            for (Pair<Double,BattleView> futureView: futureBattleview) {
+                EndOfTurn ETC = new EndOfTurn(futureView.getsecond, this.ourTeamIdx); 
+                utility = utility + futureView.getfirst * ETC.utility(); 
             }  
-            utility = utility / futureBattleview.length; 
             rcUtilities.add(utility); 
         } 
         double min = Collections.min(rcUtilities); 
+        return min; 
     }     
 } 
 
@@ -253,28 +255,33 @@ public class MaxGoSecond {
     BattleView battleview; 
     TeamView team; 
     TeamView opp; 
+    int ourTeamIdx; 
 
-    public MaxGoSecond(List<MoveView> moves, BattleView battleview) {
+    public MaxGoSecond(List<MoveView> moves, BattleView battleview, int ourTeamIdx) {
         this.moves = moves; 
         this.battleview = battleview; 
-        this.team = battleview.getTeam1View(); 
-        this.opp = battleview.getTeam2View(); 
+        this.team = battleview.getTeamView(ourTeamIdx); 
+        this.opp = battleview.getTeamView(1 - ourTeamIdx); 
+        this.ourTeamIdx = ourTeamIdx; 
     } 
 
-    public double utility() { 
-        List<double> rcUtilities = new HashMap<>(); 
+    public Pair<double, MoveView> utility() { 
+        MoveView bestMove = null; 
+        double maxRcUtilities = Double.MIN_VALUE; 
         for (MoveView move : this.moves) { 
             Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
-            List<Pair<Double,Battle.BattleView>> futreuBattleview = RC.getBattleViews(); 
+            List<Pair<Double,BattleView>> futreuBattleview = RC.getBattleViews(); 
             double utility = 0; 
-            for (Pair<Double,Battle.BattleView> futureView: futureBattleview) {
-                EndOfTurn ETC = new EndOfTurn(futureView.getsecond); 
-                utility = utility + futureView.getfirst * ETC.utility; 
+            for (Pair<Double,BattleView> futureView: futureBattleview) {
+                EndOfTurn ETC = new EndOfTurn(futureView.getsecond, this.ourTeamIdx); 
+                utility = utility + futureView.getfirst * ETC.utility(); 
             }  
-            utility = utility / futureBattleview.length; 
-            rcUtilities.add(utility); 
+            if (utility > maxRcUtilities) { 
+                maxRcUtilities = utility; 
+                bestMove = move; 
+            } 
         } 
-        double max = Collections.max(rcUtilities); 
+        return new Pair<>(maxRcUtilities, bestMove); 
     }     
 } 
 
