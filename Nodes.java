@@ -24,9 +24,18 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException; 
-import java.util.Collections;
+
+
+import java.util.Collections; 
+import edu.bu.pas.pokemon.core.Pokemon.PokemonView; 
+import edu.bu.pas.pokemon.core.enums.NonVolatileStatus; 
+import edu.bu.pas.pokemon.core.enums.Flag; 
+import edu.bu.pas.pokemon.core.enums.Stat; 
+import java.util.ArrayList;
+
 
 // JAVA PROJECT IMPORTS
+
 
 
 public class MoveOrder { 
@@ -45,9 +54,9 @@ public class MoveOrder {
 
     public double priority(MoveView move, MoveView oppMove) { 
         if ( move.getPriority() > oppMove.getPriority() ) {
-            return 1.0 
+            return 1.0;  
         } else if ( move.getPriority() < oppMove.getPriority() ) {
-            return 0.0 
+            return 0.0;  
         } else {      
             double speed = (double) this.pokemonView1.getCurrentStat(Stat.SPD);  
             double oppSpeed = (double) this.pokemonView2.getCurrentStat(Stat.SPD); 
@@ -64,7 +73,7 @@ public class MoveOrder {
             } else if (speed < oppSpeed) {
                 return 0.0; 
             } else {
-                return 0.5 
+                return 0.5;  
             } 
         } 
     } 
@@ -75,52 +84,52 @@ public class MoveOrder {
 
         Map<MoveView, List<MoveView>> combinations1 = new HashMap<>(); 
         Map<MoveView, List<MoveView>> combinations2 = new HashMap<>(); 
-        List<Map<MoveView, List<MoveView>>> result = new HashMap<>(); 
+        List<Map<MoveView, List<MoveView>>> result = new ArrayList<>(); 
 
         for (MoveView move1: moves1) { 
             for (MoveView move2: moves2) {
                 double priority = this.priority(move1, move2); 
                 if ( priority == 1.0 ) { 
-                    if combinations1.contains(move1) {         
+                    if (combinations1.containsKey(move1)) {         
                         List<MoveView> opponentMove = combinations1.get(move1); 
                         opponentMove.add(move2); 
                         combinations1.put(move1, opponentMove);   
                     } else {         
-                        List<MoveView> opponentMove = new HashMap<>(); 
+                        List<MoveView> opponentMove = new ArrayList<>(); 
                         opponentMove.add(move2); 
                         combinations1.put(move1, opponentMove);                  
                     } 
                 } 
 
                 else if ( priority == 0.0 ) { 
-                    if combinations2.contains(move2) {         
+                    if (combinations2.containsKey(move2)) {         
                         List<MoveView> opponentMove = combinations1.get(move2); 
                         opponentMove.add(move1); 
                         combinations2.put(move2, opponentMove);   
                     } else {         
-                        List<MoveView> opponentMove = new HashMap<>(); 
+                        List<MoveView> opponentMove = new ArrayList<>(); 
                         opponentMove.add(move1); 
                         combinations2.put(move2, opponentMove);                  
                     } 
                 } 
                 
                 else { 
-                    if combinations1.contains(move1) {         
+                    if (combinations1.containsKey(move1)) {         
                         List<MoveView> opponentMove = combinations1.get(move1); 
                         opponentMove.add(move2); 
                         combinations1.put(move1, opponentMove);   
                     } else {         
-                        List<MoveView> opponentMove = new HashMap<>(); 
+                        List<MoveView> opponentMove = new ArrayList<>(); 
                         opponentMove.add(move2); 
                         combinations1.put(move1, opponentMove);                  
                     } 
 
-                    if combinations2.contains(move2) {         
+                    if (combinations2.containsKey(move2)) {         
                         List<MoveView> opponentMove = combinations1.get(move2); 
                         opponentMove.add(move1); 
                         combinations2.put(move2, opponentMove);   
                     } else {         
-                        List<MoveView> opponentMove = new HashMap<>(); 
+                        List<MoveView> opponentMove = new ArrayList<>(); 
                         opponentMove.add(move1); 
                         combinations2.put(move2, opponentMove);                  
                     } 
@@ -151,8 +160,8 @@ public class EndOfTurn {
         this.battleview = battleview; 
         this.ourTeam = battleview.getTeamView(ourTeamIdx); 
         this.oppTeam = battleview.getTeamView(1 - ourTeamIdx); 
-        this.Maxpokemonview = this.ourTeam.getTeamView(ourTeamIdx); 
-        this.Minpokemonview = this.oppTeam.getTeamView(1 - ourTeamIdx); 
+        this.Maxpokemonview = this.ourTeam.getActivePokemonView(); 
+        this.Minpokemonview = this.oppTeam.getActivePokemonView(); 
     } 
 
     public double utility() { 
@@ -162,11 +171,11 @@ public class EndOfTurn {
         double resultHP1 = (double) this.Maxpokemonview.getCurrentStat(Stat.HP); 
         double resultHP2 = (double) this.Minpokemonview.getCurrentStat(Stat.HP); 
 
-        int N = new Battle(this.battleView).getTurnNumber(); 
+        int N = new Battle(this.battleview).getTurnNumber(); 
 
         // team1 
         // if SEEDED 
-        if (this.pokemonview1.getFlag(Flag.SEEDED)) { 
+        if (this.Maxpokemonview.getFlag(Flag.SEEDED)) { 
             resultHP1 = resultHP1 - 0.125 * 196.0; 
         }    
         // if POISONED 
@@ -183,13 +192,13 @@ public class EndOfTurn {
             resultHP1 = resultHP1 - 0.125 * 196.0; 
         }   
         // if TRAPPED 
-        if (this.pokemonview1.getFlag(Flag.TRAPPED)) { 
+        if (this.Maxpokemonview.getFlag(Flag.TRAPPED)) { 
             resultHP1 = resultHP1 - 0.0625 * 196.0; 
         }    
 
         // team2 
         // if SEEDED 
-        if (this.pokemonview2.getFlag(Flag.SEEDED)) { 
+        if (this.Minpokemonview.getFlag(Flag.SEEDED)) { 
             resultHP2 = resultHP2 - 0.125 * 196.0; 
         }    
         // if POISONED 
@@ -206,7 +215,7 @@ public class EndOfTurn {
             resultHP2 = resultHP2 - 0.125 * 196.0; 
         }   
         // if TRAPPED 
-        if (this.getFlag(Flag.TRAPPED)) { 
+        if (this.Minpokemonview.getFlag(Flag.TRAPPED)) { 
             resultHP2 = resultHP2 - 0.0625 * 196.0; 
         }    
 
@@ -237,14 +246,14 @@ public class MinGoSecond {
             EndOfTurn ETC = new EndOfTurn(this.battleview, this.ourTeamIdx); 
             return ETC.utility(); 
         } 
-        List<double> rcUtilities = new HashMap<>(); 
+        List<Double> rcUtilities = new ArrayList<>(); 
         for (MoveView move : this.moves) { 
             Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
-            List<Pair<Double,BattleView>> futreuBattleview = RC.getBattleViews(); 
+            List<Pair<Double,BattleView>> futureBattleview = RC.getBattleViews(); 
             double utility = 0; 
             for (Pair<Double,BattleView> futureView: futureBattleview) {
-                EndOfTurn ETC = new EndOfTurn(futureView.getsecond, this.ourTeamIdx); 
-                utility = utility + futureView.getfirst * ETC.utility(); 
+                EndOfTurn ETC = new EndOfTurn(futureView.getSecond(), this.ourTeamIdx); 
+                utility = utility + futureView.getFirst() * ETC.utility(); 
             }  
             rcUtilities.add(utility); 
         } 
@@ -269,20 +278,20 @@ public class MaxGoSecond {
         this.ourTeamIdx = ourTeamIdx; 
     } 
 
-    public Pair<double, MoveView> utility() { 
+    public Pair<Double, MoveView> utility() { 
         if ( team.getActivePokemonView().hasFainted() ) { 
             EndOfTurn ETC = new EndOfTurn(this.battleview, this.ourTeamIdx); 
-            return ETC.utility(); 
+            return new Pair<>(ETC.utility(), null); 
         } 
         MoveView bestMove = null; 
         double maxRcUtilities = Double.MIN_VALUE; 
         for (MoveView move : this.moves) { 
             Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
-            List<Pair<Double,BattleView>> futreuBattleview = RC.getBattleViews(); 
+            List<Pair<Double,BattleView>> futureBattleview = RC.getBattleViews(); 
             double utility = 0; 
             for (Pair<Double,BattleView> futureView: futureBattleview) {
-                EndOfTurn ETC = new EndOfTurn(futureView.getsecond, this.ourTeamIdx); 
-                utility = utility + futureView.getfirst * ETC.utility(); 
+                EndOfTurn ETC = new EndOfTurn(futureView.getSecond(), this.ourTeamIdx); 
+                utility = utility + futureView.getFirst() * ETC.utility(); 
             }  
             if (utility > maxRcUtilities) { 
                 maxRcUtilities = utility; 
