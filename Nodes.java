@@ -233,6 +233,10 @@ public class MinGoSecond {
     } 
 
     public double utility() { 
+        if ( team.getActivePokemonView().hasFainted() ) { 
+            EndOfTurn ETC = new EndOfTurn(this.battleview, this.ourTeamIdx); 
+            return ETC.utility(); 
+        } 
         List<double> rcUtilities = new HashMap<>(); 
         for (MoveView move : this.moves) { 
             Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
@@ -257,7 +261,7 @@ public class MaxGoSecond {
     TeamView opp; 
     int ourTeamIdx; 
 
-    public MaxGoSecond(List<MoveView> moves, BattleView battleview, int ourTeamIdx) {
+    public MaxGoSecond(List<MoveView> moves, BattleView battleview, int ourTeamIdx) { 
         this.moves = moves; 
         this.battleview = battleview; 
         this.team = battleview.getTeamView(ourTeamIdx); 
@@ -266,6 +270,10 @@ public class MaxGoSecond {
     } 
 
     public Pair<double, MoveView> utility() { 
+        if ( team.getActivePokemonView().hasFainted() ) { 
+            EndOfTurn ETC = new EndOfTurn(this.battleview, this.ourTeamIdx); 
+            return ETC.utility(); 
+        } 
         MoveView bestMove = null; 
         double maxRcUtilities = Double.MIN_VALUE; 
         for (MoveView move : this.moves) { 
@@ -306,7 +314,7 @@ public class Resolution {
         this.team = team; 
         this.opp = opp; 
         this.teamPokemon = team.getActivePokemonView(); 
-        this.oppPokemon = opp.getActivePokemonVIew(); 
+        this.oppPokemon = opp.getActivePokemonView(); 
         this.teamIdx = team.getBattleIdx();
         this.oppIdx = opp.getBattleIdx(); 
         this.move = move; 
