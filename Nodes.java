@@ -281,7 +281,7 @@ public class MaxGoSecond {
 
 
 
-public class RC {     
+public class Resolution {     
     private BattleView battleview; 
     private TeamView team; 
     private TeamView opp; 
@@ -294,7 +294,7 @@ public class RC {
 
     
     // Constructor that takes two PokemonView objects
-    public RC(BattleView battleview, TeamView team, TeamView opp, MoveView move) { 
+    public Resolution(BattleView battleview, TeamView team, TeamView opp, MoveView move) { 
         this.battleview = battleview; 
         this.team = team; 
         this.opp = opp; 
