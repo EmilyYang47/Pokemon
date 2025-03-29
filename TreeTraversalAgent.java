@@ -78,7 +78,7 @@ public class TreeTraversalAgent
         public MoveView stochasticTreeSearch(BattleView rootView) //, int depth)
         {   
             if (rootView == null) {
-                System.out.println("root node null"); 
+                // System.out.println("root node null"); 
                 return null;
             } 
 
@@ -108,15 +108,15 @@ public class TreeTraversalAgent
                     MinGoSecond child = new MinGoSecond(combinations1.get(move), futureView.getSecond(), this.myTeamIdx, originalHP1, originalHP2); 
                     rcUtility = rcUtility + futureView.getFirst() * child.utility(); 
                 }  
-                System.out.println("RCU: " + rcUtility); 
-                System.out.println("MAXU: " + maxUtility); 
-                System.out.println(rcUtility > maxUtility); 
+                // System.out.println("RCU: " + rcUtility); 
+                // System.out.println("MAXU: " + maxUtility); 
+                // System.out.println(rcUtility > maxUtility); 
                 if (rcUtility > maxUtility) { 
                     bestMove1 = move; 
                     maxUtility = rcUtility; 
                 } 
             } 
-            System.out.println("done move1");
+            // System.out.println("done move1");
             // System.out.println(bestMove1 == null);
             // System.out.println(combinations1.isEmpty());
             
@@ -127,7 +127,7 @@ public class TreeTraversalAgent
             MoveView bestMove2 = null; 
             double rcUtility = 0; 
             for (MoveView move : combinations2.keySet()) { 
-                System.out.println("selected move 2");
+                // System.out.println("selected move 2");
                 Resolution RC = new Resolution(rootView, rootView.getTeam2View(), rootView.getTeam1View(), move); 
                 List<Pair<Double,BattleView>> futureBattleview = RC.getBattleViews(); 
                 // double rcUtility = 0; 
@@ -143,7 +143,7 @@ public class TreeTraversalAgent
                     bestMove2 = bestChildMove; 
                 } 
             }  
-            System.out.println("done move2"); 
+            // System.out.println("done move2"); 
             // System.out.println(bestMove2 == null);
             // System.out.println(combinations2.isEmpty());
 
@@ -167,7 +167,7 @@ public class TreeTraversalAgent
                 return bestMove2; 
             } 
             } 
-            System.out.println("BOTH ARE EMPTY"); 
+            // System.out.println("BOTH ARE EMPTY"); 
             return null; 
         } 
 
@@ -327,7 +327,7 @@ public class MoveOrder {
         this.oppTeam = oppTeam; 
         this.pokemonView1 = this.ourTeam.getActivePokemonView(); 
         this.pokemonView2 = this.oppTeam.getActivePokemonView(); 
-        System.out.println(pokemonView1.getName() + " Pokemon 2: " + pokemonView2.getName()); 
+        // System.out.println(pokemonView1.getName() + " Pokemon 2: " + pokemonView2.getName()); 
     } 
 
     public double priority(MoveView move, MoveView oppMove) { 
@@ -376,13 +376,13 @@ public class MoveOrder {
         else { 
         moves1 = this.pokemonView1.getAvailableMoves(); 
         moves2 = this.pokemonView2.getAvailableMoves(); } 
-        for (MoveView move : moves1) {
-            System.out.println("OurTeam Move: " + move.getName() + " | Power: " + move.getPower());
-        }
+        // for (MoveView move : moves1) {
+        //     System.out.println("OurTeam Move: " + move.getName() + " | Power: " + move.getPower());
+        // }
 
-        for (MoveView move : moves1) {
-            System.out.println("OppTeam Move: " + move.getName() + " | Power: " + move.getPower());
-        }
+        // for (MoveView move : moves1) {
+        //     System.out.println("OppTeam Move: " + move.getName() + " | Power: " + move.getPower());
+        // }
 
         Map<MoveView, List<MoveView>> combinations1 = new HashMap<>(); 
         Map<MoveView, List<MoveView>> combinations2 = new HashMap<>(); 
@@ -481,8 +481,6 @@ public class EndOfTurn {
         int N = new Battle(this.battleview).getTurnNumber(); 
 
         List<BattleView> newBattleviews = this.battleview.applyPostTurnConditions(); 
-        double average = 0; 
-        double count = 0; 
             // double resultHP1 = (double) future.getTeamView(this.ourTeamIdx).getActivePokemonView().getCurrentStat(Stat.HP); 
             // double resultHP2 = (double) future.getTeamView(1 - this.ourTeamIdx).getActivePokemonView().getCurrentStat(Stat.HP); 
             // double faintedCredit = 0; 
@@ -541,10 +539,10 @@ public class EndOfTurn {
         }    
 
 
-            average = average + (previousHP2 - resultHP2) - (previousHP1 - resultHP1);  
+        double utility = (previousHP2 - resultHP2) - (previousHP1 - resultHP1);  
          
 
-        return average; 
+        return utility; 
     }    
 } 
 
@@ -651,7 +649,6 @@ public class Resolution {
     private NonVolatileStatus status; 
 
     
-    // Constructor that takes two PokemonView objects
     public Resolution(BattleView battleview, TeamView team, TeamView opp, MoveView move) { 
         this.battleview = battleview; 
         this.team = team; 
