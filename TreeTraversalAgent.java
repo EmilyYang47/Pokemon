@@ -87,14 +87,22 @@ public class TreeTraversalAgent
             List<Map<MoveView, List<MoveView>>> buckets = MO.subtrees(); 
             Map<MoveView, List<MoveView>> combinations1 = buckets.get(0); 
             Map<MoveView, List<MoveView>> combinations2 = buckets.get(1); 
+            PokemonView ourPokemon = rootView.getTeamView(this.myTeamIdx).getActivePokemonView(); 
+            PokemonView oppPokemon = rootView.getTeamView(1 - this.myTeamIdx).getActivePokemonView(); 
 
-            double originalHP1 = (double) rootView.getTeamView(this.myTeamIdx).getActivePokemonView().getCurrentStat(Stat.HP); 
-            double originalHP2 = (double) rootView.getTeamView(1 - this.myTeamIdx).getActivePokemonView().getCurrentStat(Stat.HP); 
+            double originalHP1 = (double) ourPokemon.getCurrentStat(Stat.HP); 
+            double originalHP2 = (double) oppPokemon.getCurrentStat(Stat.HP); 
 
+
+            MoveView activeMove = ourPokemon.getActiveMoveView();
+            if (activeMove.getName().equals("Bide")) { 
+
+            } 
             // Max Go First: 
+              
             double maxUtility = -1 * Double.MAX_VALUE; 
             MoveView bestMove1 = null; 
-            for (MoveView move : combinations1.keySet()) { 
+            for (MoveView move : combinations1.keySet()) {  
                 System.out.println("selected move 1");
                 System.out.println(move.getName());
                 Resolution RC = new Resolution(rootView, rootView.getTeam1View(), rootView.getTeam2View(), move); 
@@ -115,6 +123,7 @@ public class TreeTraversalAgent
             System.out.println("done move1");
             System.out.println(bestMove1 == null);
             System.out.println(combinations1.isEmpty());
+            
 
 
             // Min Go First: 
@@ -123,9 +132,11 @@ public class TreeTraversalAgent
             for (MoveView move : combinations2.keySet()) { 
                 System.out.println("selected move 2");
                 Resolution RC = new Resolution(rootView, rootView.getTeam2View(), rootView.getTeam1View(), move); 
+                System.out.println("done RC2"); 
                 List<Pair<Double,BattleView>> futureBattleview = RC.getBattleViews(); 
                 double rcUtility = 0; 
                 MoveView bestChildMove = null; 
+                System.out.println(futureBattleview.size()); 
                 for (Pair<Double,BattleView> futureView: futureBattleview) { 
                     MaxGoSecond child = new MaxGoSecond(combinations2.get(move), futureView.getSecond(), this.myTeamIdx,originalHP1, originalHP2); 
                     Pair<Double, MoveView> childResult = child.utility(); 
@@ -143,7 +154,7 @@ public class TreeTraversalAgent
 
 
 
-
+            if (!(combinations1.keySet().isEmpty() && combinations2.keySet().isEmpty())) {
             if (combinations1.keySet().isEmpty()) {
                 System.out.println(bestMove2.getName());
                 return bestMove2; 
@@ -159,8 +170,12 @@ public class TreeTraversalAgent
                 System.out.println(bestMove2.getName());
                 return bestMove2; 
             } 
+            } 
+            System.out.println("BOTH ARE EMPTY"); 
+            return null; 
+        } 
 
-        }
+        
 
         @Override
         public Pair<MoveView, Long> call() throws Exception
@@ -349,11 +364,11 @@ public class MoveOrder {
         List<MoveView> moves1 = this.pokemonView1.getAvailableMoves(); 
         List<MoveView> moves2 = this.pokemonView2.getAvailableMoves(); 
         for (MoveView move : moves1) {
-            System.out.println("Bulbasaur Move: " + move.getName() + " | Power: " + move.getPower());
+            System.out.println("OurTeam Move: " + move.getName() + " | Power: " + move.getPower());
         }
 
         for (MoveView move : moves1) {
-            System.out.println("Bulbasaur Move: " + move.getName() + " | Power: " + move.getPower());
+            System.out.println("OppTeam Move: " + move.getName() + " | Power: " + move.getPower());
         }
 
         Map<MoveView, List<MoveView>> combinations1 = new HashMap<>(); 
@@ -593,6 +608,7 @@ public class MaxGoSecond {
         double maxRcUtilities = Double.MIN_VALUE; 
         for (MoveView move : this.moves) { 
             Resolution RC = new Resolution(this.battleview, this.team, this.opp, move); 
+            System.out.println("Created RC for move2"); 
             List<Pair<Double,BattleView>> futureBattleview = RC.getBattleViews(); 
             double utility = 0; 
             for (Pair<Double,BattleView> futureView: futureBattleview) {
@@ -648,7 +664,10 @@ public class Resolution {
     public List<Pair<Double, BattleView>> getBattleViews() { 
         List<Pair<Double, BattleView>> results = new ArrayList<>(); 
         List<Pair<Double, BattleView>> moveResults = new ArrayList<>(); 
+        System.out.println("looking for getPotentialEffects... " ); 
         List<Pair<Double, BattleView>> unweighted = this.move.getPotentialEffects(this.battleview, this.teamIdx, this.oppIdx); 
+        System.out.println("unweighted battleviews: " + unweighted.size()); 
+
         if (this.teamPokemon.getFlag(Flag.CONFUSED)) { 
             moveResults.addAll(this.adjustedProbabilities(unweighted, 0.5)); 
             List<Pair<Double, BattleView>> unweightedConfused = this.move.getPotentialEffects(this.battleview, this.teamIdx, this.teamIdx); 
